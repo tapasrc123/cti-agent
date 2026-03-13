@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}CTI Agent{% endblock %} — Cyber Threat Intelligence</title>
+
+  <!-- Bootstrap 5.3 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <!-- DataTables -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css"/>
+  <!-- Custom -->
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<!-- ── Navbar ──────────────────────────────────────────────── -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="/dashboard">
+      <span class="shield-icon">🛡️</span>
+      <span class="fw-bold text-warning">CTI Agent</span>
+      <span class="badge bg-danger ms-1 fs-tiny">LIVE</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link {% if request.url.path == '/dashboard' %}active{% endif %}"
+             href="/dashboard"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if '/threats' in request.url.path %}active{% endif %}"
+             href="/dashboard/threats"><i class="bi bi-bug me-1"></i>Threats</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if '/iocs' in request.url.path %}active{% endif %}"
+             href="/dashboard/iocs"><i class="bi bi-fingerprint me-1"></i>IOCs</a>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-download me-1"></i>Feeds
+          </a>
+          <ul class="dropdown-menu dropdown-menu-dark">
+            <!-- Structured feeds -->
+            <li><h6 class="dropdown-header text-uppercase" style="font-size:.65rem;letter-spacing:.08em;">Structured</h6></li>
+            <li><a class="dropdown-item" href="/api/stix/bundle?days=1" target="_blank">
+              <i class="bi bi-diagram-3 me-2 text-info"></i>STIX 2.1 Bundle</a></li>
+            <li><a class="dropdown-item" href="/taxii/" target="_blank">
+              <i class="bi bi-broadcast me-2 text-success"></i>TAXII 2.1 API</a></li>
+            <li><a class="dropdown-item" href="/api/export/iocs.csv" target="_blank">
+              <i class="bi bi-file-spreadsheet me-2 text-warning"></i>IOCs (CSV)</a></li>
+            <li><a class="dropdown-item" href="/api/export/threats.csv" target="_blank">
+              <i class="bi bi-file-spreadsheet me-2 text-warning"></i>Threats (CSV)</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <!-- Plain-text blocklists -->
+            <li><h6 class="dropdown-header text-uppercase" style="font-size:.65rem;letter-spacing:.08em;">Plain-text Blocklists</h6></li>
+            <li><a class="dropdown-item" href="/feeds/ips.txt" target="_blank">
+              <i class="bi bi-hdd-network me-2 text-primary"></i>IP Addresses</a></li>
+            <li><a class="dropdown-item" href="/feeds/domains.txt" target="_blank">
+              <i class="bi bi-globe me-2 text-purple" style="color:#a855f7"></i>Domains</a></li>
+            <li><a class="dropdown-item" href="/feeds/urls.txt" target="_blank">
+              <i class="bi bi-link-45deg me-2 text-pink" style="color:#ec4899"></i>URLs</a></li>
+            <li><a class="dropdown-item" href="/feeds/hashes.txt" target="_blank">
+              <i class="bi bi-shield-exclamation me-2 text-success"></i>SHA-256 Hashes</a></li>
+            <li><a class="dropdown-item" href="/feeds/md5.txt" target="_blank">
+              <i class="bi bi-shield-exclamation me-2 text-success" style="color:#20c997"></i>MD5 Hashes</a></li>
+            <li><a class="dropdown-item" href="/feeds/sha1.txt" target="_blank">
+              <i class="bi bi-shield-exclamation me-2" style="color:#6610f2"></i>SHA-1 Hashes</a></li>
+            <li><a class="dropdown-item" href="/feeds/emails.txt" target="_blank">
+              <i class="bi bi-envelope me-2 text-info"></i>Email Addresses</a></li>
+            <li><a class="dropdown-item" href="/feeds/cves.txt" target="_blank">
+              <i class="bi bi-bug me-2 text-danger"></i>CVEs</a></li>
+          </ul>
+        </li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="/docs" target="_blank">
+            <i class="bi bi-code-slash me-1"></i>API Docs
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/health" target="_blank">
+            <i class="bi bi-heart-pulse me-1"></i>Health
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main Content ─────────────────────────────────────────── -->
+<main class="container-fluid py-4">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ── Footer ──────────────────────────────────────────────── -->
+<footer class="footer mt-auto py-3 bg-dark border-top border-secondary">
+  <div class="container-fluid d-flex justify-content-between align-items-center">
+    <span class="text-muted small">
+      <i class="bi bi-shield-lock-fill text-warning me-1"></i>
+      CTI Agent — Open Source Threat Intelligence Platform
+    </span>
+    <span class="text-muted small">
+      Feeds: CISA KEV · NVD · OTX · Abuse.ch · MITRE ATT&CK · PhishTank · Feodo
+    </span>
+    <a href="https://github.com/tapasrc123/cti-agent" target="_blank" class="text-muted small">
+      <i class="bi bi-github me-1"></i>GitHub
+    </a>
+  </div>
+</footer>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="/static/js/dashboard.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

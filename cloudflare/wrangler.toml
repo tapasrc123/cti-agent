@@ -1,0 +1,36 @@
+name            = "cti-agent"
+main            = "worker.js"
+compatibility_date = "2024-01-15"
+workers_dev     = true
+
+# ── Secrets (set via: wrangler secret put <NAME>) ─────────────
+# CF_WORKER_TOKEN   — shared secret between Worker and origin
+# ORIGIN_URL        — your Oracle Linux server URL e.g. http://152.x.x.x:8000
+
+# ── KV Namespace for rate limiting ────────────────────────────
+[[kv_namespaces]]
+binding  = "CTI_RATE_LIMIT"
+# For production: set id from `wrangler kv:namespace create "CTI_RATE_LIMIT"`
+id       = "REPLACE_WITH_KV_NAMESPACE_ID"
+# For local dev:
+preview_id = "REPLACE_WITH_KV_NAMESPACE_PREVIEW_ID"
+
+# ── Routes (map your custom domain) ──────────────────────────
+# Uncomment and replace after adding your domain to Cloudflare:
+# [[routes]]
+# pattern = "cti.yourdomain.com/*"
+# zone_name = "yourdomain.com"
+
+# ── Environment-specific overrides ────────────────────────────
+[env.production]
+name = "cti-agent-prod"
+workers_dev = false
+
+# ── Build (no build step needed for pure JS worker) ──────────
+[build]
+# command = ""
+# cwd     = ""
+
+# ── Observability ─────────────────────────────────────────────
+[observability]
+enabled = true

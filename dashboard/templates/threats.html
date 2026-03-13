@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Threats{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 text-warning mb-0"><i class="bi bi-bug me-2"></i>Threat Intelligence</h1>
+  <div class="d-flex gap-2">
+    <a href="/api/export/threats.csv" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+    <a href="/api/stix/vulnerabilities" class="btn btn-sm btn-outline-info" target="_blank">
+      <i class="bi bi-diagram-3 me-1"></i>STIX Feed
+    </a>
+  </div>
+</div>
+
+<div class="card bg-dark border-secondary">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table id="threatsFullTable" class="table table-dark table-hover table-sm mb-0">
+        <thead>
+          <tr>
+            <th>CVE ID</th>
+            <th>Title</th>
+            <th>Severity</th>
+            <th>CVSS</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Exploited</th>
+            <th>MITRE Techniques</th>
+            <th>Tags</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in threats %}
+          <tr>
+            <td>
+              {% if t.cve_id %}
+                <a href="https://nvd.nist.gov/vuln/detail/{{ t.cve_id }}" target="_blank"
+                   class="text-info text-decoration-none fw-bold small">{{ t.cve_id }}</a>
+              {% else %}
+                <span class="text-muted small">{{ t.external_id[:20] if t.external_id else '—' }}</span>
+              {% endif %}
+            </td>
+            <td style="max-width:260px;">
+              <span class="small d-block text-truncate" title="{{ t.title }}">{{ t.title[:70] }}</span>
+              {% if t.description %}
+              <small class="text-muted d-block text-truncate" style="font-size:.7em;">
+                {{ t.description[:80] }}
+              </small>
+              {% endif %}
+            </td>
+            <td>
+              {% set s = t.severity or 'UNKNOWN' %}
+              {% if s == 'CRITICAL' %}<span class="badge bg-danger">CRITICAL</span>
+              {% elif s == 'HIGH' %}<span class="badge bg-warning text-dark">HIGH</span>
+              {% elif s == 'MEDIUM' %}<span class="badge bg-info text-dark">MEDIUM</span>
+              {% elif s == 'LOW' %}<span class="badge bg-success">LOW</span>
+              {% else %}<span class="badge bg-secondary">{{ s }}</span>{% endif %}
+            </td>
+            <td>
+              {% if t.cvss_score %}
+                <span class="fw-bold {{ 'text-danger' if t.cvss_score >= 9 else 'text-warning' if t.cvss_score >= 7 else 'text-info' }}">
+                  {{ "%.1f"|format(t.cvss_score) }}
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            <td><span class="badge bg-secondary small">{{ t.threat_type or '—' }}</span></td>
+            <td><span class="badge bg-dark border border-secondary small">{{ t.source }}</span></td>
+            <td class="text-center">
+              {% if t.is_actively_exploited %}
+                <span class="badge bg-danger"><i class="bi bi-lightning-fill"></i></span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% for tech in (t.mitre_techniques or [])[:3] %}
+                <a href="https://attack.mitre.org/techniques/{{ tech.replace('.', '/') }}"
+                   target="_blank" class="badge bg-dark border border-info text-info text-decoration-none me-1">
+                  {{ tech }}
+                </a>
+              {% endfor %}
+            </td>
+            <td>
+              {% for tag in (t.tags or [])[:3] %}
+                <span class="badge bg-secondary me-1 small">{{ tag[:15] }}</span>
+              {% endfor %}
+            </td>
+            <td class="text-muted small text-nowrap">
+              {{ t.collected_at.strftime('%Y-%m-%d %H:%M') if t.collected_at else '—' }}
+            </td>
+            <td>
+              {% if t.source_url %}
+                <a href="{{ t.source_url }}" target="_blank" class="btn btn-xs btn-outline-secondary">
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+  $('#threatsFullTable').DataTable({
+    pageLength: 25,
+    order: [[9, 'desc']],
+    dom: "<'row'<'col-sm-6'l><'col-sm-6'f>>rtip",
+    language: { search: '<i class="bi bi-search me-1"></i>' }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}IOCs{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 text-warning mb-0"><i class="bi bi-fingerprint me-2"></i>Indicators of Compromise</h1>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="/api/export/iocs.csv" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+    <a href="/api/stix/indicators" class="btn btn-sm btn-outline-info" target="_blank">
+      <i class="bi bi-diagram-3 me-1"></i>STIX Feed
+    </a>
+    <div class="dropdown">
+      <button class="btn btn-sm btn-outline-warning dropdown-toggle" data-bs-toggle="dropdown">
+        <i class="bi bi-file-text me-1"></i>Plain-text Feeds
+      </button>
+      <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+        <li><h6 class="dropdown-header">Open in browser / curl</h6></li>
+        <li><a class="dropdown-item" href="/feeds/ips.txt"     target="_blank">IPs (HIGH+)</a></li>
+        <li><a class="dropdown-item" href="/feeds/domains.txt" target="_blank">Domains (HIGH+)</a></li>
+        <li><a class="dropdown-item" href="/feeds/urls.txt"    target="_blank">URLs (HIGH+)</a></li>
+        <li><a class="dropdown-item" href="/feeds/hashes.txt"  target="_blank">SHA-256 Hashes</a></li>
+        <li><a class="dropdown-item" href="/feeds/cves.txt"    target="_blank">CVEs</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header">Custom (add ?days=N&amp;min_level=X)</h6></li>
+        <li><a class="dropdown-item text-muted small" href="/feeds/ips.txt?min_level=MEDIUM&days=7" target="_blank">IPs — last 7d, MEDIUM+</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Type filter bar -->
+{% set _all_count = ioc_counts.values() | sum %}
+<div id="typeFilter" class="d-flex flex-wrap gap-1 mb-3 align-items-center">
+  <button class="btn btn-sm btn-secondary active" data-type="all">
+    All <span class="badge bg-light text-dark ms-1">{{ _all_count | format_number }}</span>
+  </button>
+
+  {% set _ip_n = ioc_counts.get('ip', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-primary' if _ip_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          data-type="IP" {% if _ip_n == 0 %}disabled title="No IP IOCs collected yet"{% endif %}>
+    IP <span class="badge {{ 'bg-primary' if _ip_n > 0 else 'bg-secondary' }} ms-1">{{ _ip_n | format_number }}</span>
+  </button>
+
+  {% set _dom_n = ioc_counts.get('domain', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-secondary' if _dom_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          style="{{ 'border-color:#6f42c1;color:#6f42c1' if _dom_n > 0 else '' }}"
+          data-type="DOMAIN" {% if _dom_n == 0 %}disabled title="No Domain IOCs collected yet"{% endif %}>
+    Domain <span class="badge ms-1" style="{{ 'background:#6f42c1' if _dom_n > 0 else 'background:gray' }}">{{ _dom_n | format_number }}</span>
+  </button>
+
+  {% set _url_n = ioc_counts.get('url', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-secondary' if _url_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          style="{{ 'border-color:#d63384;color:#d63384' if _url_n > 0 else '' }}"
+          data-type="URL" {% if _url_n == 0 %}disabled title="No URL IOCs collected yet"{% endif %}>
+    URL <span class="badge ms-1" style="{{ 'background:#d63384' if _url_n > 0 else 'background:gray' }}">{{ _url_n | format_number }}</span>
+  </button>
+
+  {% set _sha256_n = ioc_counts.get('sha256', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-success' if _sha256_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          data-type="SHA256" {% if _sha256_n == 0 %}disabled title="No SHA-256 IOCs — set ABUSE_CH_API_KEY to enable"{% endif %}>
+    SHA256 <span class="badge {{ 'bg-success' if _sha256_n > 0 else 'bg-secondary' }} ms-1">{{ _sha256_n | format_number }}</span>
+  </button>
+
+  {% set _md5_n = ioc_counts.get('md5', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-secondary' if _md5_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          style="{{ 'border-color:#20c997;color:#20c997' if _md5_n > 0 else '' }}"
+          data-type="MD5" {% if _md5_n == 0 %}disabled title="No MD5 IOCs — set ABUSE_CH_API_KEY to enable"{% endif %}>
+    MD5 <span class="badge ms-1" style="{{ 'background:#20c997' if _md5_n > 0 else 'background:gray' }}">{{ _md5_n | format_number }}</span>
+  </button>
+
+  {% set _sha1_n = ioc_counts.get('sha1', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-secondary' if _sha1_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          style="{{ 'border-color:#6610f2;color:#6610f2' if _sha1_n > 0 else '' }}"
+          data-type="SHA1" {% if _sha1_n == 0 %}disabled title="No SHA-1 IOCs — set ABUSE_CH_API_KEY to enable"{% endif %}>
+    SHA1 <span class="badge ms-1" style="{{ 'background:#6610f2' if _sha1_n > 0 else 'background:gray' }}">{{ _sha1_n | format_number }}</span>
+  </button>
+
+  {% set _email_n = ioc_counts.get('email', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-info' if _email_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          data-type="EMAIL" {% if _email_n == 0 %}disabled title="No Email IOCs — set ABUSE_CH_API_KEY to enable"{% endif %}>
+    Email <span class="badge {{ 'bg-info text-dark' if _email_n > 0 else 'bg-secondary' }} ms-1">{{ _email_n | format_number }}</span>
+  </button>
+
+  {% set _cve_n = ioc_counts.get('cve', 0) %}
+  <button class="btn btn-sm {{ 'btn-outline-danger' if _cve_n > 0 else 'btn-outline-secondary opacity-40' }}"
+          data-type="CVE" {% if _cve_n == 0 %}disabled title="No CVE IOCs collected yet"{% endif %}>
+    CVE <span class="badge {{ 'bg-danger' if _cve_n > 0 else 'bg-secondary' }} ms-1">{{ _cve_n | format_number }}</span>
+  </button>
+</div>
+
+{% if ioc_counts.get('sha256', 0) == 0 and ioc_counts.get('md5', 0) == 0 %}
+<div class="alert alert-secondary border-secondary py-2 mb-3 small d-flex align-items-center gap-2">
+  <i class="bi bi-info-circle text-warning fs-5"></i>
+  <span><strong>Hash &amp; Email IOCs not yet collected.</strong>
+  Set <code>ABUSE_CH_API_KEY</code> in your <code>.env</code> file to enable MalwareBazaar, URLhaus, and ThreatFox — which provide SHA-256, MD5, SHA-1, and malware hash feeds.
+  Get a free key at <a href="https://abuse.ch/" target="_blank" class="text-warning">abuse.ch</a>.</span>
+</div>
+{% endif %}
+
+<div class="card bg-dark border-secondary">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table id="iocsTable" class="table table-dark table-hover table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Value</th>
+            <th>Threat Level</th>
+            <th>Confidence</th>
+            <th>Malware Family</th>
+            <th>Source</th>
+            <th>GeoIP</th>
+            <th>VT Score</th>
+            <th>Shodan</th>
+            <th>MITRE</th>
+            <th>Tags</th>
+            <th>Last Seen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in iocs %}
+          <tr>
+            <td>
+              {% set t = i.ioc_type %}
+              {% if t == 'ip' %}<span class="badge bg-primary">IP</span>
+              {% elif t == 'domain' %}<span class="badge bg-purple" style="background:#6f42c1">DOMAIN</span>
+              {% elif t == 'url' %}<span class="badge bg-pink" style="background:#d63384">URL</span>
+              {% elif t == 'sha256' %}<span class="badge bg-success">SHA256</span>
+              {% elif t == 'md5' %}<span class="badge bg-teal" style="background:#20c997">MD5</span>
+              {% elif t == 'sha1' %}<span class="badge bg-indigo" style="background:#6610f2;color:white">SHA1</span>
+              {% elif t == 'email' %}<span class="badge bg-info text-dark">EMAIL</span>
+              {% elif t == 'cve' %}<span class="badge bg-danger">CVE</span>
+              {% else %}<span class="badge bg-secondary">{{ t }}</span>{% endif %}
+            </td>
+            <td style="max-width:280px;">
+              <code class="small text-light d-block text-truncate" title="{{ i.value }}">{{ i.value[:60] }}</code>
+            </td>
+            <td>
+              {% set lv = i.threat_level or 'UNKNOWN' %}
+              {% if lv == 'CRITICAL' %}<span class="badge bg-danger">CRITICAL</span>
+              {% elif lv == 'HIGH' %}<span class="badge bg-warning text-dark">HIGH</span>
+              {% elif lv == 'MEDIUM' %}<span class="badge bg-info text-dark">MEDIUM</span>
+              {% elif lv == 'LOW' %}<span class="badge bg-success">LOW</span>
+              {% else %}<span class="badge bg-secondary">{{ lv }}</span>{% endif %}
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-1">
+                <div class="progress flex-grow-1" style="height:6px;min-width:50px;">
+                  <div class="progress-bar {{ 'bg-success' if (i.confidence or 0) >= 80 else 'bg-warning' if (i.confidence or 0) >= 50 else 'bg-danger' }}"
+                       style="width:{{ i.confidence or 0 }}%"></div>
+                </div>
+                <small class="text-muted">{{ i.confidence or 0 }}%</small>
+              </div>
+            </td>
+            <td class="small">{{ i.malware_family[:25] if i.malware_family else '—' }}</td>
+            <td><span class="badge bg-dark border border-secondary small">{{ i.source }}</span></td>
+            <td class="small">
+              {% if i.geo_country %}
+                <span title="{{ i.geo_city or '' }}">
+                  {{ i.geo_country_code or '' }} {{ i.geo_country[:15] }}
+                </span>
+                {% if i.asn_org %}<br><span class="text-muted" style="font-size:.7em;">{{ i.asn_org[:20] }}</span>{% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if i.vt_score %}
+                {% set parts = i.vt_score.split('/') %}
+                {% if parts|length == 2 %}
+                  {% set pos = parts[0]|int %}
+                  {% set tot = parts[1]|int %}
+                  <a href="{{ i.vt_permalink or '#' }}" target="_blank" class="text-decoration-none">
+                    <span class="badge {{ 'bg-danger' if pos/tot >= 0.5 else 'bg-warning text-dark' if pos/tot >= 0.2 else 'bg-success' }}">
+                      {{ i.vt_score }}
+                    </span>
+                  </a>
+                {% else %}
+                  <span class="text-muted small">{{ i.vt_score }}</span>
+                {% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if i.shodan_ports %}
+                <span class="badge bg-dark border border-secondary small" title="{{ i.shodan_ports | join(', ') }}">
+                  {{ i.shodan_ports|length }} ports
+                </span>
+                {% if i.shodan_vulns %}
+                  <span class="badge bg-danger small">{{ i.shodan_vulns|length }} vulns</span>
+                {% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% for tech in (i.mitre_techniques or [])[:2] %}
+                <a href="https://attack.mitre.org/techniques/{{ tech.replace('.', '/') }}"
+                   target="_blank" class="badge bg-dark border border-info text-info text-decoration-none me-1 small">
+                  {{ tech }}
+                </a>
+              {% endfor %}
+            </td>
+            <td>
+              {% for tag in (i.tags or [])[:2] %}
+                <span class="badge bg-secondary me-1 small">{{ tag[:12] }}</span>
+              {% endfor %}
+            </td>
+            <td class="text-muted small text-nowrap">
+              {{ i.last_seen.strftime('%Y-%m-%d %H:%M') if i.last_seen else '—' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+  var table = $('#iocsTable').DataTable({
+    pageLength: 25,
+    order: [[11, 'desc']],
+    dom: "<'row'<'col-sm-6'l><'col-sm-6'f>>rtip",
+  });
+
+  // Type-filter bar — searches the first column (Type badge text)
+  $('#typeFilter button:not([disabled])').on('click', function() {
+    $('#typeFilter button').removeClass('active');
+    $(this).addClass('active');
+    var val = $(this).data('type');
+    if (val === 'all') {
+      table.columns(0).search('').draw();
+    } else {
+      // Use regex so "IP" doesn't match "DOMAIN" etc., case-insensitive
+      table.columns(0).search('^' + val + '$', true, false).draw();
+    }
+  });
+});
+</script>
+{% endblock %}

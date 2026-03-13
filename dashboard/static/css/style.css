@@ -1,0 +1,157 @@
+/* CTI Agent — Custom Stylesheet */
+
+:root {
+  --cti-bg:        #0d1117;
+  --cti-surface:   #161b22;
+  --cti-border:    #30363d;
+  --cti-text:      #c9d1d9;
+  --cti-muted:     #8b949e;
+  --cti-accent:    #f0e68c;
+  --cti-critical:  #dc3545;
+  --cti-high:      #fd7e14;
+  --cti-medium:    #ffc107;
+  --cti-low:       #198754;
+  --cti-info:      #0dcaf0;
+}
+
+/* ── Base ──────────────────────────────────────────────────── */
+body {
+  background-color: var(--cti-bg);
+  color: var(--cti-text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1; }
+
+/* ── Typography ────────────────────────────────────────────── */
+.fs-tiny { font-size: 0.65rem !important; }
+
+code {
+  color: #79c0ff;
+  background: transparent;
+  font-size: 0.82em;
+}
+
+/* ── KPI Cards ─────────────────────────────────────────────── */
+.kpi-icon {
+  width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── Cards ─────────────────────────────────────────────────── */
+.card {
+  background-color: var(--cti-surface) !important;
+  border-color: var(--cti-border) !important;
+}
+
+.card-header {
+  background-color: rgba(255,255,255,0.03) !important;
+  border-bottom-color: var(--cti-border) !important;
+  padding: .6rem 1rem;
+  font-size: .875rem;
+}
+
+/* ── Navbar ────────────────────────────────────────────────── */
+.navbar-brand .shield-icon { font-size: 1.3rem; }
+
+/* ── Tables ────────────────────────────────────────────────── */
+.table-dark {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: rgba(255,255,255,0.04);
+  --bs-table-border-color: var(--cti-border);
+  font-size: 0.82rem;
+}
+
+.table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--cti-muted);
+  background-color: rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--cti-border) !important;
+  white-space: nowrap;
+}
+
+/* ── DataTables dark overrides ─────────────────────────────── */
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_filter,
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_paginate {
+  color: var(--cti-muted) !important;
+  font-size: 0.8rem;
+  padding: .5rem 1rem;
+}
+
+.dataTables_wrapper .dataTables_filter input {
+  background: var(--cti-bg);
+  border: 1px solid var(--cti-border);
+  color: var(--cti-text);
+  border-radius: .375rem;
+  padding: .25rem .5rem;
+}
+
+.dataTables_wrapper .paginate_button {
+  color: var(--cti-muted) !important;
+  background: none !important;
+  border: none !important;
+  border-radius: .375rem !important;
+  padding: .2rem .5rem !important;
+}
+
+.dataTables_wrapper .paginate_button.current {
+  background: rgba(240,230,140,0.15) !important;
+  color: var(--cti-accent) !important;
+  border: none !important;
+}
+
+.dataTables_wrapper .paginate_button:hover:not(.disabled) {
+  background: rgba(255,255,255,0.05) !important;
+  color: var(--cti-text) !important;
+}
+
+/* ── Badges ────────────────────────────────────────────────── */
+.badge { font-weight: 500; letter-spacing: .02em; }
+.btn-xs { padding: .1rem .35rem; font-size: .75rem; }
+
+/* ── Progress bars ─────────────────────────────────────────── */
+.progress { background-color: rgba(255,255,255,0.08); }
+
+/* ── Severity colours ──────────────────────────────────────── */
+.sev-critical { color: var(--cti-critical); }
+.sev-high     { color: var(--cti-high); }
+.sev-medium   { color: var(--cti-medium); }
+.sev-low      { color: var(--cti-low); }
+
+/* ── Feed API pills ────────────────────────────────────────── */
+.list-group-item.bg-transparent:hover {
+  background-color: rgba(255,255,255,0.04) !important;
+}
+
+/* ── Footer ────────────────────────────────────────────────── */
+footer {
+  background-color: var(--cti-surface) !important;
+  border-top-color: var(--cti-border) !important;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--cti-bg); }
+::-webkit-scrollbar-thumb { background: var(--cti-border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+/* ── Pulsing live dot ──────────────────────────────────────── */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+.badge.bg-danger { animation: pulse-dot 2s ease-in-out infinite; }
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 576px) {
+  .kpi-icon { width: 40px; height: 40px; }
+  .fs-3.fw-bold { font-size: 1.4rem !important; }
+}

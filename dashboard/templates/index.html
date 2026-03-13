@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 text-warning mb-0"><i class="bi bi-speedometer2 me-2"></i>Threat Intelligence Dashboard</h1>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="text-muted small" id="lastUpdated">Loading…</span>
+    <button class="btn btn-sm btn-outline-warning" onclick="location.reload()">
+      <i class="bi bi-arrow-clockwise"></i> Refresh
+    </button>
+  </div>
+</div>
+
+<!-- ── KPI Cards ─────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-danger h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="kpi-icon bg-danger bg-opacity-20 rounded-3 p-3">
+          <i class="bi bi-exclamation-triangle-fill fs-3 text-danger"></i>
+        </div>
+        <div>
+          <div class="text-muted small">Total Threats</div>
+          <div class="fs-3 fw-bold text-white">{{ total_threats | default(0) | format_number }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-warning h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="kpi-icon bg-warning bg-opacity-20 rounded-3 p-3">
+          <i class="bi bi-fingerprint fs-3 text-warning"></i>
+        </div>
+        <div>
+          <div class="text-muted small">Total IOCs</div>
+          <div class="fs-3 fw-bold text-white">{{ total_iocs | default(0) | format_number }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-danger h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="kpi-icon bg-danger bg-opacity-20 rounded-3 p-3">
+          <i class="bi bi-radioactive fs-3 text-danger"></i>
+        </div>
+        <div>
+          <div class="text-muted small">Critical Threats</div>
+          <div class="fs-3 fw-bold text-danger">{{ critical_threats | default(0) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card bg-dark border-danger h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="kpi-icon bg-danger bg-opacity-20 rounded-3 p-3">
+          <i class="bi bi-lightning-fill fs-3 text-danger"></i>
+        </div>
+        <div>
+          <div class="text-muted small">Actively Exploited</div>
+          <div class="fs-3 fw-bold text-danger">{{ active_exploited | default(0) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Charts Row ─────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+
+  <div class="col-12 col-md-4">
+    <div class="card bg-dark border-secondary h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-bar-chart-fill me-2 text-warning"></i>Severity Breakdown</span>
+      </div>
+      <div class="card-body">
+        <canvas id="severityChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card bg-dark border-secondary h-100">
+      <div class="card-header">
+        <span class="fw-semibold"><i class="bi bi-pie-chart-fill me-2 text-info"></i>IOC Types</span>
+      </div>
+      <div class="card-body">
+        <canvas id="iocTypeChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card bg-dark border-secondary h-100">
+      <div class="card-header">
+        <span class="fw-semibold"><i class="bi bi-bar-chart me-2 text-success"></i>Sources</span>
+      </div>
+      <div class="card-body">
+        <canvas id="sourceChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Feed Sources Status ────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-activity me-2 text-success"></i>Collection Runs
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:280px;overflow-y:auto;">
+          <table class="table table-dark table-sm table-hover mb-0">
+            <thead class="sticky-top bg-dark">
+              <tr>
+                <th>Source</th><th>Status</th><th>Threats+</th>
+                <th>IOCs+</th><th>Duration</th><th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for run in recent_runs %}
+              <tr>
+                <td><span class="badge bg-secondary">{{ run.source }}</span></td>
+                <td>
+                  {% if run.status == 'SUCCESS' %}
+                    <span class="badge bg-success">✓ SUCCESS</span>
+                  {% elif run.status == 'RUNNING' %}
+                    <span class="badge bg-warning text-dark">⟳ RUNNING</span>
+                  {% else %}
+                    <span class="badge bg-danger">✗ FAILED</span>
+                  {% endif %}
+                </td>
+                <td>+{{ run.threats_new }}</td>
+                <td>+{{ run.iocs_new }}</td>
+                <td>{{ "%.1f"|format(run.duration_s or 0) }}s</td>
+                <td class="text-muted small">
+                  {{ run.started_at.strftime('%m/%d %H:%M') if run.started_at else '—' }}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-3">No runs yet</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="card bg-dark border-secondary">
+      <div class="card-header fw-semibold">
+        <i class="bi bi-broadcast me-2 text-info"></i>API Feed Endpoints
+      </div>
+      <div class="card-body">
+        <div class="list-group list-group-flush">
+          {% set feeds = [
+            ('/api/stix/bundle?days=1', 'STIX 2.1 Bundle', 'info', 'diagram-3'),
+            ('/taxii/', 'TAXII 2.1 Discovery', 'success', 'broadcast'),
+            ('/taxii/cti/collections/364ced75-0001-4cti-0000-000000000001/objects/', 'TAXII — IOC Indicators', 'primary', 'fingerprint'),
+            ('/taxii/cti/collections/364ced75-0001-4cti-0000-000000000002/objects/', 'TAXII — Vulnerabilities', 'warning', 'bug'),
+            ('/api/export/iocs.csv', 'IOC CSV Export', 'secondary', 'file-spreadsheet'),
+            ('/api/export/iocs.txt?ioc_type=ip', 'IP Blocklist (TXT)', 'secondary', 'file-text'),
+          ] %}
+          {% for url, label, color, icon in feeds %}
+          <div class="list-group-item list-group-item-action bg-transparent border-secondary d-flex justify-content-between align-items-center py-2">
+            <span><i class="bi bi-{{ icon }} me-2 text-{{ color }}"></i>{{ label }}</span>
+            <div class="d-flex gap-1">
+              <code class="small text-muted">{{ url[:45] }}</code>
+              <a href="{{ url }}" target="_blank" class="btn btn-xs btn-outline-{{ color }} ms-2">
+                <i class="bi bi-box-arrow-up-right"></i>
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Recent Threats Table ───────────────────────────────────── -->
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-semibold"><i class="bi bi-shield-exclamation me-2 text-danger"></i>Recent Threats</span>
+    <a href="/dashboard/threats" class="btn btn-sm btn-outline-secondary">View All</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table id="threatsTable" class="table table-dark table-hover table-sm mb-0">
+        <thead>
+          <tr>
+            <th>CVE / ID</th>
+            <th>Title</th>
+            <th>Severity</th>
+            <th>CVSS</th>
+            <th>Source</th>
+            <th>Exploited</th>
+            <th>Collected</th>
+            <th>Links</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in recent_threats %}
+          <tr>
+            <td>
+              {% if t.cve_id %}
+                <a href="https://nvd.nist.gov/vuln/detail/{{ t.cve_id }}" target="_blank"
+                   class="text-info text-decoration-none fw-bold small">{{ t.cve_id }}</a>
+              {% else %}
+                <span class="text-muted small">{{ t.external_id[:20] if t.external_id else '—' }}</span>
+              {% endif %}
+            </td>
+            <td class="small" style="max-width:320px;">
+              <span class="text-truncate d-block" title="{{ t.title }}">{{ t.title[:80] }}</span>
+            </td>
+            <td>{{ severity_badge(t.severity) | safe }}</td>
+            <td>
+              {% if t.cvss_score %}
+                <span class="badge {{ 'bg-danger' if t.cvss_score >= 9 else 'bg-warning text-dark' if t.cvss_score >= 7 else 'bg-info text-dark' }}">
+                  {{ "%.1f"|format(t.cvss_score) }}
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            <td><span class="badge bg-secondary small">{{ t.source }}</span></td>
+            <td>
+              {% if t.is_actively_exploited %}
+                <span class="badge bg-danger"><i class="bi bi-lightning-fill"></i> YES</span>
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">
+              {{ t.collected_at.strftime('%m/%d %H:%M') if t.collected_at else '—' }}
+            </td>
+            <td>
+              {% if t.source_url %}
+                <a href="{{ t.source_url }}" target="_blank" class="btn btn-xs btn-outline-secondary">
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const severityData = {{ sev_counts | tojson }};
+const iocTypeData  = {{ ioc_types | tojson }};
+const srcData      = {{ src_counts | tojson }};
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Last updated
+  document.getElementById('lastUpdated').textContent =
+    'Updated: ' + new Date().toLocaleTimeString();
+
+  // Severity chart
+  renderDonut('severityChart', severityData, {
+    CRITICAL: '#dc3545', HIGH: '#fd7e14', MEDIUM: '#ffc107',
+    LOW: '#198754', INFO: '#6c757d', UNKNOWN: '#495057',
+  });
+
+  // IOC type chart
+  renderDonut('iocTypeChart', iocTypeData, {
+    ip: '#0dcaf0', domain: '#6610f2', url: '#d63384',
+    sha256: '#20c997', md5: '#fd7e14', sha1: '#6f42c1',
+    email: '#0d6efd', cve: '#dc3545', yara: '#198754',
+  });
+
+  // Source bar chart
+  renderBar('sourceChart', srcData);
+
+  // DataTable
+  if ($.fn.DataTable) {
+    $('#threatsTable').DataTable({
+      pageLength: 15, order: [[6, 'desc']],
+      dom: 'frtip', language: { search: 'Filter:' }
+    });
+  }
+});
+
+function renderDonut(id, data, colorMap) {
+  const ctx = document.getElementById(id);
+  if (!ctx || !Object.keys(data).length) return;
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(data),
+      datasets: [{
+        data: Object.values(data),
+        backgroundColor: Object.keys(data).map(k => colorMap[k] || '#6c757d'),
+        borderWidth: 2, borderColor: '#212529',
+      }]
+    },
+    options: {
+      plugins: { legend: { position: 'bottom', labels: { color: '#adb5bd', font: { size: 11 } } } },
+      cutout: '65%',
+    }
+  });
+}
+
+function renderBar(id, data) {
+  const ctx = document.getElementById(id);
+  if (!ctx || !Object.keys(data).length) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(data),
+      datasets: [{
+        label: 'Threats',
+        data: Object.values(data),
+        backgroundColor: '#198754aa',
+        borderColor: '#198754',
+        borderWidth: 1,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#adb5bd' }, grid: { color: '#343a40' } },
+        y: { ticks: { color: '#adb5bd' }, grid: { color: '#343a40' } },
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

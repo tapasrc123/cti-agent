@@ -1,0 +1,62 @@
+# CTI Agent — Python Dependencies
+# Only packages that are actually imported by the codebase
+
+# ── Core Web Framework ───────────────────────────────────────
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+jinja2==3.1.4
+python-multipart==0.0.12
+aiofiles==24.1.0
+
+# ── Database ─────────────────────────────────────────────────
+sqlalchemy[asyncio]==2.0.36
+# greenlet is required by SQLAlchemy's async engine (greenlet_spawn)
+greenlet>=3.0.0
+alembic==1.14.0
+psycopg2-binary==2.9.10
+asyncpg==0.30.0
+
+# ── HTTP Client (httpx used exclusively — no requests/aiohttp) ─
+httpx[http2]==0.27.2
+tenacity==9.0.0
+
+# ── Scheduling ────────────────────────────────────────────────
+apscheduler==3.10.4
+
+# ── Rate Limiting ─────────────────────────────────────────────
+slowapi==0.1.9
+
+# ── GeoIP Enrichment ──────────────────────────────────────────
+# maxminddb is pulled in automatically as a geoip2 dependency
+geoip2==4.8.1
+
+# ── Settings & Validation ────────────────────────────────────
+pydantic==2.9.2
+pydantic-settings==2.6.1
+python-dotenv==1.0.1
+
+# NOTE: python-dateutil must be >=2.9.0 (not ==2.9.0 which doesn't exist as a standalone release)
+python-dateutil>=2.9.0
+
+# ── Alerting ─────────────────────────────────────────────────
+slack-sdk==3.33.1
+
+# ── Caching ──────────────────────────────────────────────────
+cachetools==5.5.0
+
+# ── Removed (not imported anywhere in the codebase): ─────────
+# stix2        — STIX objects built as plain dicts (no library needed)
+# taxii2-client — we implement a TAXII *server*, not a client
+# pymisp        — MISP feeds consumed via raw HTTP GET
+# cabby         — not used
+# aiohttp       — replaced by httpx throughout
+# requests      — replaced by httpx throughout
+# pandas        — no data frame operations in code
+# python-jose   — no JWT/auth system implemented
+# passlib       — not used
+# structlog     — standard logging used instead
+# rich          — not imported
+# tqdm          — not imported
+# orjson        — standard json used
+# zstandard     — not imported
+# maxminddb     — pulled as transitive dep of geoip2
